@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>X O · Unbeatable</title>
+<style>
+:root{--bg:#f4f1ea;--surface:#fffdf8;--text:#1d1b22;--muted:#7a7685;--x:#e4572e;--o:#2a7de1;--line:#e3ded2;--glow:rgba(0,0,0,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121218;--surface:#1c1c26;--text:#f0eef6;--muted:#8b88a0;--x:#ff7a55;--o:#5aa2ff;--line:#2d2d3b;--glow:rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#121218;--surface:#1c1c26;--text:#f0eef6;--muted:#8b88a0;--x:#ff7a55;--o:#5aa2ff;--line:#2d2d3b;--glow:rgba(0,0,0,.5)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;transition:background .3s}
+main{width:100%;max-width:440px;padding:20px 18px 28px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}
+h1 span:first-child{color:var(--x)}h1 span:last-child{color:var(--o)}
+.icons{display:flex;gap:8px}
+.ib{background:var(--surface);border:1px solid var(--line);color:var(--text);width:38px;height:38px;border-radius:12px;font-size:16px;cursor:pointer}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:14px;padding:9px 6px;border-radius:10px;cursor:pointer;transition:.2s}
+.seg button.on{background:var(--text);color:var(--bg)}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 6px 4px}
+.score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.score div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;transition:.25s}
+.score div.turn{border-color:var(--text);transform:translateY(-2px);box-shadow:0 8px 20px var(--glow)}
+.score b{display:block;font-size:26px;line-height:1.1}
+.score small{color:var(--muted);font-size:12px}
+.status{text-align:center;font-weight:600;min-height:24px;font-size:17px}
+.dots{display:inline-flex;gap:3px;margin-left:6px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-4px);opacity:.4}}
+.wrap{position:relative;width:100%;aspect-ratio:1}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;height:100%}
+.cell{background:var(--surface);border:1px solid var(--line);border-radius:20px;cursor:pointer;padding:18%;position:relative;transition:transform .15s,box-shadow .2s,opacity .3s}
+.cell:not(:disabled):hover{transform:scale(1.04);box-shadow:0 8px 22px var(--glow)}
+.cell:not(:disabled):hover::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--ghost,var(--line));opacity:.7}
+.cell:disabled{cursor:default}
+.cell svg{width:100%;height:100%;overflow:visible}
+.cell path,.cell circle{fill:none;stroke-width:11;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:d .35s ease-out forwards}
+.cell .x{stroke:var(--x)}.cell .o{stroke:var(--o)}
+.cell path:nth-child(2){animation-delay:.15s}
+@keyframes d{to{stroke-dashoffset:0}}
+.cell.dim{opacity:.35}
+.cell.win{animation:p .6s ease 2}
+@keyframes p{50%{transform:scale(1.07)}}
+.over{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.over line{stroke:var(--text);stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:d .5s .2s ease-out forwards}
+.actions{display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;background:var(--text);color:var(--bg)}
+.btn.alt{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn:active{transform:scale(.97)}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin:0}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;pointer-events:none;animation:f 1.8s ease-in forwards;z-index:9}
+@keyframes f{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span>X</span> <span>O</span> Arena</h1>
+<div class="icons"><button class="ib" id="snd" aria-label="Sound">🔊</button><button class="ib" id="thm" aria-label="Theme">◐</button></div>
+</header>
+
+<div>
+<p class="label">AI level</p>
+<div class="seg" id="lvl"><button data-l="easy">Easy</button><button data-l="medium">Smart</button><button data-l="hard" class="on">Unbeatable</button></div>
+</div>
+<div>
+<p class="label">You play as</p>
+<div class="seg" id="side"><button data-s="X" class="on">X · moves first</button><button data-s="O">O · AI first</button></div>
+</div>
+
+<div class="score" id="score">
+<div id="s-you"><b>0</b><small>You</small></div>
+<div><b id="n-d">0</b><small>Draws</small></div>
+<div id="s-ai"><b>0</b><small>AI</small></div>
+</div>
+
+<div class="status" id="status" aria-live="polite"></div>
+
+<div class="wrap">
+<div class="board" id="board"></div>
+<svg class="over" id="over" viewBox="0 0 300 300"></svg>
+</div>
+
+<div class="actions"><button class="btn" id="again">New round</button><button class="btn alt" id="reset">Reset score</button></div>
+<p class="hint" id="hint">On Unbeatable, the best you can get is a draw.</p>
+</main>
+
+<script>
+(function(){
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var S={b:Array(9).fill(null),me:'X',ai:'O',lvl:'hard',turn:'X',over:false,sc:{w:0,d:0,l:0},sound:true,busy:false};
+try{var sv=JSON.parse(localStorage.getItem('xo-score')||'null');if(sv&&typeof sv.w==='number')S.sc=sv}catch(e){}
+var $=function(i){return document.getElementById(i)};
+var boardEl=$('board'),over=$('over'),status=$('status');
+var ac=null;
+function beep(f,d,t){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function winner(b){for(var i=0;i<8;i++){var l=LINES[i];if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return{p:b[l[0]],l:l}}return null}
+function full(b){return b.every(Boolean)}
+function mm(b,turn,ai,hu,depth,a,be){
+ var w=winner(b);if(w)return w.p===ai?10-depth:depth-10;
+ if(full(b))return 0;
+ var best=turn===ai?-99:99;
+ for(var i=0;i<9;i++){if(b[i])continue;b[i]=turn;
+  var s=mm(b,turn===ai?hu:ai,ai,hu,depth+1,a,be);b[i]=null;
+  if(turn===ai){if(s>best)best=s;if(best>a)a=best}else{if(s<best)best=s;if(best<be)be=best}
+  if(be<=a)break}
+ return best}
+function empties(b){var r=[];for(var i=0;i<9;i++)if(!b[i])r.push(i);return r}
+function pick(){
+ var b=S.b.slice(),e=empties(b),rnd=e[Math.floor(Math.random()*e.length)];
+ var mistake={easy:.65,medium:.25,hard:0}[S.lvl];
+ if(Math.random()<mistake)return rnd;
+ var best=-99,moves=[];
+ e.forEach(function(i){b[i]=S.ai;var s=mm(b,S.me,S.ai,S.me,1,-99,99);b[i]=null;
+  if(s>best){best=s;moves=[i]}else if(s===best)moves.push(i)});
+ return moves[Math.floor(Math.random()*moves.length)]}
+function mark(m){
+ return m==='X'?'<svg viewBox="0 0 100 100"><path class="x" pathLength="1" d="M10 10L90 90"/><path class="x" pathLength="1" d="M90 10L10 90"/></svg>'
+ :'<svg viewBox="0 0 100 100"><circle class="o" pathLength="1" cx="50" cy="50" r="40"/></svg>'}
+function build(){
+ boardEl.innerHTML='';
+ for(var i=0;i<9;i++){var c=document.createElement('button');c.className='cell';c.setAttribute('aria-label','Cell '+(i+1));c.dataset.i=i;
+  c.style.setProperty('--ghost',S.me==='X'?'var(--x)':'var(--o)');
+  c.addEventListener('click',onTap);boardEl.appendChild(c)}
+}
+function cells(){return boardEl.children}
+function place(i,m){
+ S.b[i]=m;var c=cells()[i];c.innerHTML=mark(m);c.disabled=true;
+ beep(m===S.me?520:380,.12,'triangle')}
+function setStatus(h){status.innerHTML=h}
+function paintScore(){
+ $('s-you').firstChild.textContent=S.sc.w;$('n-d').textContent=S.sc.d;$('s-ai').firstChild.textContent=S.sc.l;
+ $('s-you').classList.toggle('turn',!S.over&&S.turn===S.me);
+ $('s-ai').classList.toggle('turn',!S.over&&S.turn===S.ai);
+ try{localStorage.setItem('xo-score',JSON.stringify(S.sc))}catch(e){}}
+function finish(){
+ var w=winner(S.b);S.over=true;S.busy=false;
+ for(var i=0;i<9;i++)cells()[i].disabled=true;
+ if(w){
+  var l=w.l;
+  for(var k=0;k<9;k++)cells()[k].classList.add(l.indexOf(k)>-1?'win':'dim');
+  var p=function(n){return[(n%3)*100+50,Math.floor(n/3)*100+50]},a=p(l[0]),z=p(l[2]);
+  over.innerHTML='<line pathLength="1" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+z[0]+'" y2="'+z[1]+'"/>';
+  if(w.p===S.me){S.sc.w++;setStatus('You won! 🎉');beep(660,.15);setTimeout(function(){beep(880,.25)},150);confetti()}
+  else{S.sc.l++;setStatus('The AI wins this one.');beep(220,.4,'sawtooth')}
+ }else{S.sc.d++;setStatus('Draw — well played.');beep(300,.25)}
+ paintScore();$('again').textContent='Play again'}
+function aiMove(){
+ S.busy=true;S.turn=S.ai;paintScore();
+ setStatus('AI is thinking<span class="dots"><i></i><i></i><i></i></span>');
+ setTimeout(function(){
+  var i=pick();place(i,S.ai);
+  if(winner(S.b)||full(S.b))return finish();
+  S.turn=S.me;S.busy=false;setStatus('Your move');paintScore()},
+  S.lvl==='easy'?350:550+Math.random()*350)}
+function onTap(e){
+ var i=+e.currentTarget.dataset.i;
+ if(S.over||S.busy||S.b[i]||S.turn!==S.me)return;
+ place(i,S.me);
+ if(winner(S.b)||full(S.b))return finish();
+ aiMove()}
+function confetti(){
+ var cols=['#e4572e','#2a7de1','#f2b705','#2bb673'];
+ for(var i=0;i<40;i++){var d=document.createElement('div');d.className='confetti';
+  d.style.left=Math.random()*100+'vw';d.style.background=cols[i%4];
+  d.style.animationDelay=Math.random()*.4+'s';d.style.animationDuration=1.4+Math.random()+'s';
+  document.body.appendChild(d);setTimeout(function(x){x.remove()},3000,d)}}
+function newRound(){
+ S.b=Array(9).fill(null);S.over=false;S.busy=false;over.innerHTML='';
+ S.ai=S.me==='X'?'O':'X';build();$('again').textContent='New round';
+ if(S.me==='X'){S.turn='X';setStatus('Your move');paintScore()}
+ else{aiMove()}}
+function seg(id,attr,fn){
+ $(id).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  Array.prototype.forEach.call($(id).children,function(x){x.classList.toggle('on',x===b)});
+  fn(b.dataset[attr])})}
+seg('lvl','l',function(v){S.lvl=v;
+ $('hint').textContent={easy:'Relaxed AI — it makes plenty of mistakes.',medium:'Smart AI — decent, but it slips now and then.',hard:'On Unbeatable, the best you can get is a draw.'}[v];newRound()});
+seg('side','s',function(v){S.me=v;newRound()});
+$('again').addEventListener('click',newRound);
+$('reset').addEventListener('click',function(){S.sc={w:0,d:0,l:0};paintScore()});
+$('snd').addEventListener('click',function(){S.sound=!S.sound;this.textContent=S.sound?'🔊':'🔇'});
+$('thm').addEventListener('click',function(){
+ var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+ r.dataset.theme=dark?'light':'dark'});
+newRound();
+})();
+</script>
+</body>
+</html>
